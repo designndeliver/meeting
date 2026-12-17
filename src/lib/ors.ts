@@ -32,7 +32,10 @@ export interface GeocodeResult {
   precise: boolean;
 }
 
-const ORS = 'https://api.openrouteservice.org';
+// HeiGIT retired api.openrouteservice.org in Nov 2026 (it now answers 410 Gone).
+// Routing/matrix lives under api.heigit.org/openrouteservice; geocoding is Pelias at api.heigit.org/pelias.
+const ORS = 'https://api.heigit.org/openrouteservice';
+const PELIAS = 'https://api.heigit.org/pelias';
 
 function checkOrsStatus(res: Response) {
   if (res.status === 429 || res.status === 403) {
@@ -128,7 +131,7 @@ export function isAmbiguous(hits: GeocodeHit[]): boolean {
 }
 
 async function geocodeOrs(text: string, key: string, f: Fetch, near?: LatLon, us = false): Promise<GeocodeHit[]> {
-  let url = `${ORS}/geocode/search?size=5&text=${encodeURIComponent(text)}`;
+  let url = `${PELIAS}/v1/search?size=5&text=${encodeURIComponent(text)}`;
   if (us) url += '&boundary.country=US';
   if (near) url += `&focus.point.lat=${near.lat}&focus.point.lon=${near.lon}`;
   const res = await f(url, { headers: { Authorization: key, 'User-Agent': UA }, signal: AbortSignal.timeout(10_000) });

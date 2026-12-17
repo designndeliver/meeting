@@ -171,7 +171,7 @@ describe('geocode precision', () => {
   const fakeFetch = (routes: { census?: unknown; ors?: unknown; photon?: unknown }) =>
     (async (url: string) => {
       if (url.includes('census.gov')) return json(routes.census ?? { result: { addressMatches: [] } });
-      if (url.includes('openrouteservice')) return json(routes.ors ?? { features: [] });
+      if (url.includes('heigit')) return json(routes.ors ?? { features: [] });
       return json(routes.photon ?? { features: [] });
     }) as unknown as typeof fetch;
 
@@ -269,7 +269,7 @@ describe('place-name relevance', () => {
   });
 
   it('ignores ORS keyword junk and finds the place through Photon', async () => {
-    const f = (async (url: string) => (url.includes('openrouteservice') ? json(energyJunk) : json(photonVista))) as unknown as typeof fetch;
+    const f = (async (url: string) => (url.includes('heigit') ? json(energyJunk) : json(photonVista))) as unknown as typeof fetch;
     const r = await geocode('Vista Energy Corridor, Houston, TX 77077', 'key', f);
     expect(r.precise).toBe(true);
     expect(r.results).toHaveLength(1);
@@ -287,7 +287,7 @@ describe('place-name relevance', () => {
     const photonFar = {
       features: [{ geometry: { coordinates: [-80.2, 26.6] }, properties: { type: 'locality', name: 'Estates at Wellington Green Aparments', city: 'Wellington', state: 'Florida', countrycode: 'US' } }],
     };
-    const f = (async (url: string) => (url.includes('openrouteservice') ? json({ features: [] }) : json(photonFar))) as unknown as typeof fetch;
+    const f = (async (url: string) => (url.includes('heigit') ? json({ features: [] }) : json(photonFar))) as unknown as typeof fetch;
     await expect(geocode('Estates at Fountain Lake Apartments', 'key', f)).rejects.toMatchObject({
       code: 'geocode_failed',
       message: expect.stringContaining('street address'),
@@ -301,7 +301,7 @@ describe('place-name relevance', () => {
       return json({ features: [] });
     }) as unknown as typeof fetch;
     await geocode('Some Place', 'key', f, { lat: 29.78, lon: -95.6 }).catch(() => undefined);
-    expect(urls.find((u) => u.includes('openrouteservice'))).toContain('focus.point.lat=29.78');
+    expect(urls.find((u) => u.includes('heigit'))).toContain('focus.point.lat=29.78');
     expect(urls.find((u) => u.includes('photon'))).toContain('lat=29.78&lon=-95.6');
   });
 });
