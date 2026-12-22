@@ -8,6 +8,7 @@ import type { LatLon } from '../../lib/geo';
 import { findMeetingPoints } from '../../lib/meet';
 import { matrix, type Mode } from '../../lib/ors';
 import { buildQuery, fetchOverpass, parseOverpass } from '../../lib/overpass';
+import { fetchOrsPois } from '../../lib/orspois';
 import { reverseAddress } from '../../lib/reverse';
 
 export const prerender = false;
@@ -47,7 +48,19 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
           cachedJson(
             `poi-v4/${seed.lat.toFixed(3)}/${seed.lon.toFixed(3)}/${Math.round(radiusKm * 10)}/${categories.join('+')}`,
             6 * 3600,
-            async () => parseOverpass(await fetchOverpass(buildQuery(seed, radiusKm * 1000, categories)), seed),
+            async () => {
+              try {
+                return parseOverpass(await fetchOverpass(buildQuery(seed, radiusKm * 1000, categories)), seed);
+              } catch (e) {
+                // Public Overpass sheds load in bursts and queues by source IP, which a Worker's
+                // shared egress often loses. HeiGIT's keyed POI service serves the same OSM data.
+                try {
+                  return await fetchOrsPois(seed, radiusKm * 1000, categories, env.ORS_API_KEY);
+                } catch {
+                  throw e;
+                }
+              }
+            },
           ),
         matrix: (m, o, d) => matrix(m, o, d, env.ORS_API_KEY),
       },
