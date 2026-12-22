@@ -4,11 +4,12 @@ import type { Poi } from './overpass';
 
 type Fetch = typeof fetch;
 
-// HeiGIT's POI service (openpoiservice) sits on the same host and key as routing since the
-// Nov 2026 move off api.openrouteservice.org. It serves the same OpenStreetMap data as Overpass
-// but is keyed rather than IP-limited, so it is the fallback when the public Overpass mirrors
-// are shedding load. Category ids are openpoiservice's own (categories.yml in that project).
-const ORS = 'https://api.heigit.org/openrouteservice';
+// HeiGIT's POI service (openpoiservice) shares the routing key; since the Nov 2026 move off
+// api.openrouteservice.org it lives at api.heigit.org/openpoiservice/v0. It serves the same
+// OpenStreetMap data as Overpass but is keyed rather than IP-limited, so it is the fallback
+// when the public Overpass mirrors are shedding load. Category ids are openpoiservice's own
+// (categories.yml in that project).
+const ORS = 'https://api.heigit.org/openpoiservice/v0';
 
 const CATEGORY_IDS: Record<string, number[]> = {
   cafe: [564],
