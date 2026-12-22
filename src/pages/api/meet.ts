@@ -56,9 +56,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
                 // shared egress often loses. HeiGIT's keyed POI service serves the same OSM data.
                 try {
                   return await fetchOrsPois(seed, radiusKm * 1000, categories, env.ORS_API_KEY);
-                } catch (e2) {
-                  // TEMP DIAGNOSTIC: surface the fallback's error so its failure is visible in the response.
-                  throw new AppError('upstream', `${(e as Error).message} [fallback: ${e2 instanceof Error ? e2.message : 'unknown'}]`);
+                } catch {
+                  throw e;
                 }
               }
             },

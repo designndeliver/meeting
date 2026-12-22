@@ -93,21 +93,46 @@ export async function fetchOrsPois(
   if (!key) throw new AppError('config', 'Routing is not configured on the server (missing ORS_API_KEY).');
   const ids = [...new Set(categories.flatMap((c) => CATEGORY_IDS[c] ?? []))];
   if (ids.length === 0) return [];
-  const res = await f(`${ORS}/pois`, {
-    method: 'POST',
-    headers: { Authorization: key, 'Content-Type': 'application/json', 'User-Agent': UA },
-    body: JSON.stringify({
+  // The service's request validation has shifted across versions (a buffered-point request with
+  // limit and sortby was answered 400 in Dec 2026 while a plain bbox request worked), so try the
+  // shapes from richest to plainest; rejections come back in about a second, so this stays cheap.
+  const dLat = radiusM / 111_320;
+  const dLon = radiusM / (111_320 * Math.cos((seed.lat * Math.PI) / 180));
+  const bodies: Record<string, unknown>[] = [
+    {
       request: 'pois',
       geometry: { geojson: { type: 'Point', coordinates: [seed.lon, seed.lat] }, buffer: Math.round(radiusM) },
       filters: { category_ids: ids },
       limit: 500,
       sortby: 'distance',
-    }),
-    signal: AbortSignal.timeout(20_000),
-  });
-  if (res.status === 429 || res.status === 403) {
-    throw new AppError('quota', 'The free routing quota is used up for now. Try again later.');
+    },
+    {
+      request: 'pois',
+      geometry: { geojson: { type: 'Point', coordinates: [seed.lon, seed.lat] }, buffer: Math.round(radiusM) },
+      filters: { category_ids: ids },
+      limit: 200,
+    },
+    {
+      request: 'pois',
+      geometry: { bbox: [[seed.lon - dLon, seed.lat - dLat], [seed.lon + dLon, seed.lat + dLat]] },
+      filters: { category_ids: ids },
+      limit: 200,
+    },
+  ];
+  let lastStatus = 0;
+  for (const body of bodies) {
+    const res = await f(`${ORS}/pois`, {
+      method: 'POST',
+      headers: { Authorization: key, 'Content-Type': 'application/json', 'User-Agent': UA },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (res.status === 429 || res.status === 403) {
+      throw new AppError('quota', 'The free routing quota is used up for now. Try again later.');
+    }
+    if (res.ok) return parseOrsPois(await res.json(), seed);
+    lastStatus = res.status;
+    console.warn(`ors pois status ${res.status}`);
   }
-  if (!res.ok) throw new AppError('upstream', `Place service error (${res.status}).`);
-  return parseOrsPois(await res.json(), seed);
+  throw new AppError('upstream', `Place service error (${lastStatus}).`);
 }
